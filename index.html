@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0}</style>
+<title>RoadNest Car Rental</title>
+<style>
+/* Layout: header, trip dates, car grid, booking form + live fare, steps */
+:root{--bg:#f3f6f5;--card:#fff;--fg:#12231f;--mute:#54675f;--line:#cfdad6;--accent:#0b6b57;--on:#fff;--sign:#ffc83d}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1715;--card:#16221f;--fg:#e7f0ed;--mute:#9db2aa;--line:#2b3b36;--accent:#4fc3a6;--on:#06251d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1715;--card:#16221f;--fg:#e7f0ed;--mute:#9db2aa;--line:#2b3b36;--accent:#4fc3a6;--on:#06251d;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,sans-serif}
+.wrap{max-width:980px;margin:auto;padding-left:16px;padding-right:16px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding-block:18px}
+header a{color:var(--fg);text-decoration:none;margin-right:14px}
+h1{font-size:clamp(2rem,6vw,3.2rem);line-height:1.1;margin:24px 0 8px;text-wrap:balance}
+h2{margin:48px 0 16px}
+p{margin:0 0 8px}.mute{color:var(--mute)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.trip{border-top:6px solid var(--sign);margin-top:20px}
+label{display:grid;gap:4px;font-size:.85rem;color:var(--mute);min-width:0}
+input,select{font:inherit;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);width:100%;min-width:0}
+button{font:inherit;font-weight:600;padding:10px 16px;border:1px solid var(--accent);border-radius:6px;background:var(--accent);color:var(--on);cursor:pointer}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.filters button[aria-pressed="false"]{background:transparent;color:var(--accent)}
+.car{display:flex;flex-direction:column;gap:6px}
+.car h3{margin:0}.car button{margin-top:auto}
+.car.on{outline:3px solid var(--accent)}
+.price{font-size:1.5rem;font-weight:700}
+#total{font-size:2rem;font-weight:700}
+#msg{margin-top:12px;font-weight:600}
+#msg:not(:empty){padding:12px;border:2px solid var(--accent);border-radius:6px}
+[hidden]{display:none!important}
+#wa{display:inline-block;padding:10px 16px;border-radius:6px;background:var(--accent);color:var(--on);font-weight:600;text-decoration:none}
+footer{padding-block:40px}
+</style>
+<div class="wrap">
+<header><strong>RoadNest</strong><nav><a href="#cars">Cars</a><a href="#book">Book</a><a href="#how">How it works</a></nav></header>
+<main>
+<h1>Rent a car for your next trip</h1>
+<p class="mute">Choose your dates, pick a car and see the fare before you book. Sample website with example cars and prices.</p>
+<div class="panel row trip">
+ <label>Pick-up city<select id="city"><option>Delhi</option><option>Mumbai</option><option>Bengaluru</option><option>Jaipur</option></select></label>
+ <label>Pick-up date<input type="date" id="from"></label>
+ <label>Return date<input type="date" id="to"></label>
+</div>
+<h2 id="cars">Our cars</h2>
+<div class="filters" id="filters"></div>
+<div class="row" id="list"></div>
+<h2 id="book">Book your car</h2>
+<div class="row">
+ <form class="panel" id="form">
+  <label>Full name<input id="name" required></label>
+  <label>Mobile number (10 digits)<input id="phone" type="tel" pattern="[0-9]{10}" required></label>
+  <label>Email<input id="email" type="email" required></label>
+  <p></p><button>Book now</button>
+  <p id="msg" role="status"></p>
+ </form>
+ <div class="panel"><p class="mute">Your fare</p><p id="summary"></p><p id="total"></p><p class="mute">Example rates. Fuel, taxes and deposit are not included.</p></div>
+</div>
+<h2 id="how">How it works</h2>
+<ol><li>Choose your city and dates.</li><li>Select a car.</li><li>Enter your details.</li><li>Carry your driving licence and ID at pick-up.</li></ol>
+</main>
+<footer class="mute">RoadNest is a made-up brand. This sample site does not take payments.</footer>
+</div>
+<script>
+// Your WhatsApp number with country code, digits only, e.g. 91 followed by 10 digits
+const WHATSAPP="";
+// 1. Car data: edit names and daily prices here
+const cars=[
+ {name:"Maruti Swift",type:"Hatchback",seats:5,gear:"Manual",rate:1500},
+ {name:"Hyundai i20",type:"Hatchback",seats:5,gear:"Automatic",rate:1900},
+ {name:"Honda City",type:"Sedan",seats:5,gear:"Automatic",rate:2800},
+ {name:"Hyundai Creta",type:"SUV",seats:5,gear:"Automatic",rate:3200},
+ {name:"Mahindra XUV700",type:"SUV",seats:7,gear:"Manual",rate:3900},
+ {name:"Toyota Innova",type:"SUV",seats:7,gear:"Manual",rate:4200}];
+const $=id=>document.getElementById(id);
+const inr=n=>"₹"+n.toLocaleString("en-IN");
+let chosen=cars[0],filter="All";
+// 2. Default dates
+const iso=d=>new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
+const day=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)};
+$("from").min=$("to").min=day(0);$("from").value=day(1);$("to").value=day(4);
+const days=()=>Math.round((new Date($("to").value)-new Date($("from").value))/864e5);
+const valid=()=>$("from").value>=day(0)&&days()>0;
+// 3. Show cars and filters
+function draw(){
+ $("filters").innerHTML=["All","Hatchback","Sedan","SUV"].map(t=>`<button type="button" aria-pressed="${t===filter}" data-f="${t}">${t}</button>`).join("");
+ $("list").innerHTML=cars.map((c,i)=>filter!=="All"&&c.type!==filter?"":`<article class="panel car ${c===chosen?"on":""}"><h3>${c.name}</h3><p class="mute">${c.type} · ${c.seats} seats · ${c.gear}</p><p><span class="price">${inr(c.rate)}</span> / day</p><button type="button" data-i="${i}">${c===chosen?"Selected":"Select"}</button></article>`).join("");
+}
+// 4. Calculate the fare
+function fare(){
+ $("msg").textContent="";
+ $("summary").textContent=valid()?`${chosen.name}, ${$("city").value}: ${days()} day(s) × ${inr(chosen.rate)}`:"Choose a pick-up date from today and a later return date.";
+ $("total").textContent=valid()?inr(days()*chosen.rate):"";
+}
+$("filters").onclick=e=>{if(e.target.dataset.f){filter=e.target.dataset.f;draw()}};
+$("list").onclick=e=>{if(e.target.dataset.i){chosen=cars[e.target.dataset.i];draw();fare();$("book").scrollIntoView()}};
+["city","from","to"].forEach(id=>$(id).onchange=fare);
+// 5. Form check, then prepare the WhatsApp message
+$("form").oninput=()=>$("msg").textContent="";
+$("form").onsubmit=e=>{e.preventDefault();
+ if(!valid()){$("msg").textContent="Fix the trip dates at the top of the page.";return}
+ const booking={whatsapp:WHATSAPP,rows:[["Car",chosen.name],["Type",`${chosen.type}, ${chosen.seats} seats, ${chosen.gear}`],["City",$("city").value],["Pick-up date",$("from").value],["Return date",$("to").value],["Days",days()],["Rate per day",inr(chosen.rate)],["Estimated fare",inr(days()*chosen.rate)],["Name",$("name").value],["Mobile",$("phone").value],["Email",$("email").value]]};
+ try{sessionStorage.setItem("booking",JSON.stringify(booking))}catch(err){$("msg").textContent="Your browser blocked storage, so the details page cannot open.";return}
+ location.href="booking.html";};
+draw();fare();
+</script>
+</html>

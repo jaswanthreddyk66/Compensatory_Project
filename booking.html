@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Booking details | RoadNest</title>
+<style>body{margin:0}
+:root{--bg:#f3f6f5;--card:#fff;--fg:#12231f;--mute:#54675f;--line:#cfdad6;--accent:#0b6b57;--on:#fff;--sign:#ffc83d}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1715;--card:#16221f;--fg:#e7f0ed;--mute:#9db2aa;--line:#2b3b36;--accent:#4fc3a6;--on:#06251d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1715;--card:#16221f;--fg:#e7f0ed;--mute:#9db2aa;--line:#2b3b36;--accent:#4fc3a6;--on:#06251d;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,sans-serif}
+.wrap{max-width:980px;margin:auto;padding-left:16px;padding-right:16px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding-block:18px}
+header a{color:var(--fg);text-decoration:none;margin-right:14px}
+h1{font-size:clamp(2rem,6vw,3.2rem);line-height:1.1;margin:24px 0 8px;text-wrap:balance}
+h2{margin:48px 0 16px}
+p{margin:0 0 8px}.mute{color:var(--mute)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.trip{border-top:6px solid var(--sign);margin-top:20px}
+label{display:grid;gap:4px;font-size:.85rem;color:var(--mute);min-width:0}
+input,select{font:inherit;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);width:100%;min-width:0}
+button{font:inherit;font-weight:600;padding:10px 16px;border:1px solid var(--accent);border-radius:6px;background:var(--accent);color:var(--on);cursor:pointer}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.filters button[aria-pressed="false"]{background:transparent;color:var(--accent)}
+.car{display:flex;flex-direction:column;gap:6px}
+.car h3{margin:0}.car button{margin-top:auto}
+.car.on{outline:3px solid var(--accent)}
+.price{font-size:1.5rem;font-weight:700}
+#total{font-size:2rem;font-weight:700}
+#msg{margin-top:12px;font-weight:600}
+#msg:not(:empty){padding:12px;border:2px solid var(--accent);border-radius:6px}
+[hidden]{display:none!important}
+#wa{display:inline-block;padding:10px 16px;border-radius:6px;background:var(--accent);color:var(--on);font-weight:600;text-decoration:none}
+footer{padding-block:40px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px 4px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}th{color:var(--mute);font-weight:400}
+a{color:var(--accent)}
+</style>
+<div class="wrap">
+<header><strong>RoadNest</strong></header>
+<main>
+<h1 id="title">✅ Successfully completed</h1>
+<div class="panel" id="box"><h2 style="margin-top:0">Booking details</h2><table id="details"></table></div>
+<p><a id="wa" target="_blank" rel="noopener" hidden>Send booking on WhatsApp</a></p>
+<p><a href="index.html">← Back to home</a></p>
+</main>
+<footer class="mute">Sample website. This summary is not a confirmed booking.</footer>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+let b=null;
+try{b=JSON.parse(sessionStorage.getItem("booking"))}catch(err){}
+if(!b){$("title").textContent="No booking yet";$("box").hidden=true}
+else{
+ for(const [label,value] of b.rows){const r=$("details").insertRow(),h=document.createElement("th");h.textContent=label;r.appendChild(h);r.insertCell().textContent=value}
+ if(b.whatsapp){
+  const text=["New booking request",...b.rows.map(r=>r.join(": "))].join("\n");
+  $("wa").href=`https://wa.me/${b.whatsapp}?text=${encodeURIComponent(text)}`;$("wa").hidden=false}
+}
+</script>
+</html>
